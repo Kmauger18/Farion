@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Joyeux anniversaire Ma Farion ♡</title>
+  <meta name="description" content="Une carte cadeau d'anniversaire rien que pour toi.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#14213a">
+
+  <!-- Aperçu quand le lien est partagé (SMS, WhatsApp, Messenger…) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Joyeux anniversaire Ma Farion ♡">
+  <meta property="og:description" content="Un cadeau t'attend… gratte pour le découvrir ✦">
+  <meta property="og:locale" content="fr_FR">
+
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/favicon.svg">
+
+  <!-- Polices -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5/300.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5/600.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5/300-italic.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/500.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="sky"></div>
+<div class="flakes" id="flakes"></div>
+<canvas id="confetti"></canvas>
+
+<!-- 1. Ouverture -->
+<section class="hero">
+  <div class="garland" aria-hidden="true">
+    <svg viewBox="0 0 400 60" preserveAspectRatio="none">
+      <path d="M-10 8 Q 50 42 100 14 T 200 14 T 300 14 T 410 8" fill="none" stroke="rgba(246,238,227,.35)" stroke-width="1.2"/>
+      <g id="bulbs"></g>
+    </svg>
+  </div>
+  <div class="sun"></div>
+  <p class="kicker">4 décembre · un jour spécial</p>
+  <h1 class="split" data-delay="500">Joyeux anniversaire</h1>
+  <p class="name split" data-delay="1100">Ma Farion</p>
+  <a class="scroll-hint" href="#cadeau">TON CADEAU<i></i></a>
+</section>
+
+<!-- 2. Ticket à gratter -->
+<section id="cadeau">
+  <p class="gift-label">Rien que toi et moi…</p>
+  <div class="ticket">
+    <div class="ticket-top">
+      <p class="small">Bon cadeau · valable pour 1 Farion</p>
+      <p class="for">Je t'offre…</p>
+    </div>
+    <div class="perf"></div>
+    <div class="ticket-bottom">
+      <div class="scratch" id="scratch">
+        <div class="prize">
+          <p class="line1">Ton cadeau</p>
+          <p class="line2">Une demi-journée <em>fantastiquette</em></p>
+        </div>
+        <canvas id="scratchCanvas" aria-label="Zone à gratter"></canvas>
+      </div>
+      <div class="hint-row">
+        <span>Gratte avec ton doigt ✦</span>
+        <button class="skip" id="skip">Révéler</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Programme (dévoilé après grattage) -->
+<section id="programme" class="locked">
+  <div class="section-title">
+    <h2>Une demi-journée<br><em>fantastiquette</em></h2>
+    <p class="small" style="margin-top:14px">Au programme</p>
+  </div>
+
+  <ul class="timeline" id="timeline">
+    <li class="stop">
+      <div class="dot">
+        <svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8"/><path d="M5 3v5a2 2 0 0 0 4 0V3"/><path d="M17 21V3c-2 0-3 3-3 7s1 4 3 4"/></svg>
+      </div>
+      <div class="card">
+        <p class="when">Le midi</p>
+        <h3>Un déjeuner</h3>
+        <p>Une jolie table rien que pour nous deux, et on trinque à toi 🥂</p>
+      </div>
+    </li>
+    <li class="stop">
+      <div class="dot">
+        <svg viewBox="0 0 24 24"><path d="M2 16c2 0 2-1.5 4-1.5S8 16 10 16s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M2 20c2 0 2-1.5 4-1.5S8 20 10 20s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><circle cx="9" cy="7" r="1.6"/><circle cx="14.5" cy="4.5" r="1.1"/><circle cx="15" cy="10" r="1.3"/></svg>
+      </div>
+      <div class="card">
+        <p class="when">L'après-midi</p>
+        <h3>Après-midi détente</h3>
+        <p>L'espace balnéo du centre aquatique Auréo, à Bayeux.</p>
+        <p class="addr">Avenue de la Vallée des Prés · 14400 Bayeux</p>
+      </div>
+    </li>
+    <li class="stop">
+      <div class="dot">
+        <svg viewBox="0 0 24 24"><path d="M4 11h16l-1.5 9h-13z"/><path d="M6 11c0-3 2.5-5 6-5s6 2 6 5"/><path d="M12 6V3.5"/><circle cx="12" cy="3" r=".6"/></svg>
+      </div>
+      <div class="card">
+        <p class="when">Le goûter</p>
+        <h3>Goûter aux Caramels d'Isigny</h3>
+        <p>Pour finir en douceur, à Isigny-sur-Mer.</p>
+        <p class="addr">ZA Isypôle, rue du 19 Mars 1962 · 14230 Isigny-sur-Mer</p>
+      </div>
+    </li>
+  </ul>
+
+  <div class="note" id="note">
+    <svg class="snowman" viewBox="0 0 70 84" aria-hidden="true">
+      <ellipse cx="35" cy="80" rx="22" ry="3" fill="rgba(0,0,0,.12)"/>
+      <circle cx="35" cy="60" r="20" fill="#fff" stroke="#e4ddd2"/>
+      <circle cx="35" cy="28" r="14" fill="#fff" stroke="#e4ddd2"/>
+      <!-- bonnet -->
+      <path d="M21 22 Q35 2 49 22 Z" fill="#ff7a59"/>
+      <rect x="20" y="19" width="30" height="5" rx="2.5" fill="#fffaf3" stroke="#e4ddd2"/>
+      <circle cx="35" cy="5" r="3.5" fill="#fffaf3" stroke="#e4ddd2"/>
+      <!-- visage -->
+      <circle cx="30" cy="29" r="1.6" fill="#1c2236"/>
+      <circle cx="40" cy="29" r="1.6" fill="#1c2236"/>
+      <path d="M35 32 l8 2 l-8 1.5 z" fill="#e8b65e"/>
+      <path d="M30 36 Q35 39 40 36" fill="none" stroke="#1c2236" stroke-width="1.2" stroke-linecap="round"/>
+      <circle cx="26" cy="34" r="2.2" fill="#f4a7a0" opacity=".7"/>
+      <circle cx="44" cy="34" r="2.2" fill="#f4a7a0" opacity=".7"/>
+      <!-- écharpe -->
+      <path d="M22 41 Q35 47 48 41 L48 45 Q35 51 22 45 Z" fill="#e8b65e"/>
+      <path d="M42 45 l4 12 l-6 0 l-2 -11 z" fill="#e8b65e"/>
+      <!-- cœur sur le ventre -->
+      <path d="M35 66 c-6 -4 -7 -9 -3.5 -10.5 c2 -0.8 3.5 0.6 3.5 2 c0 -1.4 1.5 -2.8 3.5 -2 c3.5 1.5 2.5 6.5 -3.5 10.5 z" fill="#ff7a59"/>
+      <!-- bras -->
+      <path d="M16 56 L4 48" stroke="#7a5a43" stroke-width="2" stroke-linecap="round"/>
+      <g class="arm"><path d="M54 52 L66 40 M62 44 L66 46" stroke="#7a5a43" stroke-width="2" stroke-linecap="round" fill="none"/></g>
+    </svg>
+    <p class="head">Le jour à ta convenance</p>
+    <p class="body">Merci de prévenir ta partenaire quelques jours avant 😉</p>
+    <p class="sign">Je t'adore ♡<br>Félodie</p>
+  </div>
+
+  <p class="final" id="final">Joyeux anniversaire, <b>Ma Farion</b></p>
+</section>
+
+
+<script src="js/main.js" defer></script>
+</body>
+</html>
