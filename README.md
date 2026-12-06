@@ -8,7 +8,6 @@ Carte cadeau d'anniversaire en ligne : une page à ouvrir depuis un QR code.
 index.html        la page
 css/style.css     le style (couleurs, animations)
 js/main.js        le texte animé, la neige, le ticket à gratter, les confettis
-js/music.js       la petite musique (boîte à musique générée en direct, bouton en bas à droite)
 assets/favicon.svg  l'icône de l'onglet
 404.html          renvoie vers la carte si l'adresse est mal tapée
 ```
