@@ -1,33 +1,35 @@
 /* ============================================================
-   Petite musique de boîte à musique, générée en direct
-   (aucun fichier audio). Valse douce avec clochettes.
+   Petite musique joyeuse, générée en direct (aucun fichier audio).
+   Tempo enjoué, glockenspiel, basse qui rebondit, petite batterie
+   et grelots pour la touche de Noël.
    Elle démarre au premier toucher sur la page
    (les navigateurs interdisent le son avant une interaction).
    ============================================================ */
 (() => {
-  const BPM = 78;
-  const BEAT = 60 / BPM;
-  const BAR = BEAT * 3;                     // valse à 3 temps
+  const BPM = 116;
+  const STEP = 60 / BPM / 2;              // une croche
+  const BAR_STEPS = 8;                    // mesure à 4 temps
+  const SWING = 0.12;                     // léger balancement
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
 
-  // Accords (une mesure chacun) : Do – La m – Fa – Sol, deux fois
+  // Accords : Do – La m – Fa – Sol (x2), basse = fondamentale
   const CHORDS = [
-    [48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 59],
-    [48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 55]
+    [60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62],
+    [60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 65]
   ];
-  // Mélodie : [temps dans la mesure, note, durée en temps]
+  // Mélodie : [croche, note, durée en croches]
   const MELODY = [
-    [[0, 76, 1], [1, 79, 1], [2, 84, 1]],
-    [[0, 81, 2], [2, 76, 1]],
-    [[0, 77, 1], [1, 81, 1], [2, 84, 1]],
-    [[0, 83, 2.5]],
-    [[0, 76, 1], [1, 79, 1], [2, 84, 1]],
-    [[0, 86, 1.5], [1.5, 84, 0.5], [2, 81, 1]],
-    [[0, 79, 1], [1, 77, 1], [2, 76, 1]],
-    [[0, 74, 1], [1, 79, 2]]
+    [[0, 72, 1], [1, 76, 1], [2, 79, 2], [4, 76, 1], [5, 79, 1], [6, 84, 2]],
+    [[0, 81, 2], [2, 79, 1], [3, 76, 1], [4, 72, 2], [6, 76, 2]],
+    [[0, 77, 1], [1, 81, 1], [2, 84, 2], [4, 81, 1], [5, 77, 1], [6, 81, 2]],
+    [[0, 79, 3], [3, 77, 1], [4, 74, 2], [6, 71, 2]],
+    [[0, 72, 1], [1, 76, 1], [2, 79, 2], [4, 76, 1], [5, 79, 1], [6, 84, 2]],
+    [[0, 84, 2], [2, 83, 1], [3, 81, 1], [4, 79, 2], [6, 76, 2]],
+    [[0, 77, 1], [1, 77, 1], [2, 81, 1], [3, 84, 1], [4, 86, 2], [6, 84, 2]],
+    [[0, 83, 2], [2, 79, 2], [4, 74, 1], [5, 77, 1], [6, 83, 2]]
   ];
 
-  let ctx = null, master = null, wet = null;
+  let ctx = null, master = null, wet = null, noiseBuf = null;
   let playing = false, wanted = true, timer = null, nextBar = 0, bar = 0, loop = 0;
 
   function impulse(seconds) {
@@ -35,7 +37,7 @@
     const buf = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = buf.getChannelData(ch);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
     }
     return buf;
   }
@@ -45,85 +47,129 @@
     master = ctx.createGain();
     master.gain.value = 0;
     const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 3;
     master.connect(comp).connect(ctx.destination);
     const verb = ctx.createConvolver();
-    verb.buffer = impulse(2.8);
+    verb.buffer = impulse(1.6);
     wet = ctx.createGain();
-    wet.gain.value = 0.35;
+    wet.gain.value = 0.22;
     wet.connect(verb).connect(master);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
 
-  function route(node, dry = 1) {
+  function route(node, dry = 1, send = true) {
     const g = ctx.createGain(); g.gain.value = dry;
     node.connect(g).connect(master);
-    node.connect(wet);
+    if (send) node.connect(wet);
   }
 
-  // Note de boîte à musique : son pur + petite harmonique « métallique »
-  function box(note, t, dur, vol = 0.22) {
+  // temps réel d'une croche, avec swing sur les contretemps
+  const at = (t0, step) => t0 + step * STEP + (step % 2 ? SWING * STEP : 0);
+
+  // Glockenspiel : son pur brillant + harmoniques métalliques
+  function glock(note, t, steps, vol = 0.2) {
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, t);
-    env.gain.exponentialRampToValueAtTime(vol, t + 0.006);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + dur * BEAT + 1.4);
-    [[1, 1], [3.01, 0.12], [5.98, 0.05]].forEach(([mult, amp]) => {
-      const o = ctx.createOscillator(); o.type = 'sine';
-      o.frequency.value = hz(note) * mult;
-      const a = ctx.createGain(); a.gain.value = amp;
-      o.connect(a).connect(env);
-      o.start(t); o.stop(t + dur * BEAT + 1.6);
+    env.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + steps * STEP + 0.6);
+    [[1, 1], [2.76, 0.18], [5.4, 0.07]].forEach(([m, a]) => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = hz(note) * m;
+      const g = ctx.createGain(); g.gain.value = a; o.connect(g).connect(env);
+      o.start(t); o.stop(t + steps * STEP + 0.7);
     });
     route(env);
   }
 
-  // Nappe douce pour les accords
-  function pad(notes, t, len) {
+  // Accord « piqué » façon ukulélé / piano sur les contretemps
+  function stab(notes, t, vol = 0.045) {
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, t);
-    env.gain.linearRampToValueAtTime(0.05, t + 0.35);
-    env.gain.linearRampToValueAtTime(0.0001, t + len + 0.6);
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    env.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
     lp.connect(env);
-    notes.forEach(n => {
-      const o = ctx.createOscillator(); o.type = 'triangle';
-      o.frequency.value = hz(n); o.detune.value = (Math.random() - 0.5) * 8;
-      o.connect(lp); o.start(t); o.stop(t + len + 0.7);
+    notes.forEach((n, i) => {
+      const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = hz(n);
+      o.connect(lp); o.start(t + i * 0.008); o.stop(t + 0.3);
     });
-    route(env, 0.8);
+    route(env, 1);
   }
 
-  // Clochette légère (petite touche de Noël)
-  function bell(note, t, vol = 0.05) {
+  // Basse ronde
+  function bass(note, t, steps, vol = 0.22) {
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, t);
-    env.gain.exponentialRampToValueAtTime(vol, t + 0.004);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-    [[1, 1], [2.76, 0.35], [5.4, 0.15]].forEach(([m, a]) => {
-      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = hz(note) * m;
-      const g = ctx.createGain(); g.gain.value = a; o.connect(g).connect(env);
-      o.start(t); o.stop(t + 2.3);
-    });
-    route(env, 0.5);
+    env.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + steps * STEP * 0.95);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = hz(note);
+    o.connect(lp).connect(env); o.start(t); o.stop(t + steps * STEP);
+    route(env, 1, false);
   }
 
-  function scheduleBar(i, t) {
+  function kick(t, vol = 0.5) {
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(130, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(vol, t);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(env); o.start(t); o.stop(t + 0.25);
+    route(env, 1, false);
+  }
+
+  function noise(t, dur, type, freq, vol, q = 1) {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(vol, t + 0.003);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(env);
+    src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+    return env;
+  }
+  const clap = (t) => route(noise(t, 0.16, 'bandpass', 1700, 0.18, 0.8), 1, true);
+  // Grelots : bruit très aigu, court, en rafale
+  function jingle(t, vol) {
+    route(noise(t, 0.09, 'highpass', 7500, vol), 1, true);
+    route(noise(t + 0.018, 0.07, 'highpass', 9000, vol * 0.6), 1, true);
+  }
+
+  function scheduleBar(i, t0) {
     const chord = CHORDS[i];
-    pad(chord, t, BAR);
-    // petit arpège d'accompagnement : basse au 1er temps, puis l'accord
-    box(chord[0], t, 1, 0.10);
-    box(chord[1] + 12, t + BEAT, 0.8, 0.06);
-    box(chord[2] + 12, t + BEAT * 2, 0.8, 0.06);
-    // mélodie (une octave plus haut au deuxième passage pour varier)
-    const up = loop % 2 === 1 ? 12 : 0;
-    MELODY[i].forEach(([at, n, d]) => box(n + up, t + at * BEAT, d, up ? 0.15 : 0.2));
-    // clochettes de temps en temps
-    if (i % 2 === 0) bell(chord[2] + 36, t + BEAT * 1.5);
-    if (i === 7) { bell(91, t + BEAT * 2.5, 0.04); bell(96, t + BEAT * 2.75, 0.035); }
+    const root = chord[0] - 24;
+    const intro = loop === 0 && i < 2;            // entrée en douceur
+
+    // basse : fondamentale / quinte avec petite relance
+    bass(root, at(t0, 0), 2);
+    bass(root + 7, at(t0, 3), 1, 0.16);
+    bass(root + 12, at(t0, 4), 2);
+    bass(root + 7, at(t0, 6), 1, 0.16);
+    bass(root + 4, at(t0, 7), 1, 0.14);
+
+    // accords sur les contretemps
+    [1, 3, 5, 7].forEach(s => stab(chord, at(t0, s)));
+
+    if (!intro) {
+      kick(at(t0, 0)); kick(at(t0, 4), 0.42);
+      if (i % 2 === 1) kick(at(t0, 5), 0.25);
+      clap(at(t0, 2)); clap(at(t0, 6));
+    }
+    // grelots sur toutes les croches, accentués sur les contretemps
+    for (let s = 0; s < BAR_STEPS; s++) jingle(at(t0, s), s % 2 ? 0.05 : 0.022);
+
+    // mélodie (au 2e passage, une octave plus haut une mesure sur deux)
+    const up = (loop % 2 === 1 && i % 2 === 0) ? 12 : 0;
+    MELODY[i].forEach(([s, n, d]) => glock(n + up, at(t0, s), d, up ? 0.14 : 0.19));
   }
 
   function tick() {
     while (nextBar < ctx.currentTime + 0.4) {
       scheduleBar(bar, nextBar);
-      nextBar += BAR;
+      nextBar += STEP * BAR_STEPS;
       bar = (bar + 1) % CHORDS.length;
       if (bar === 0) loop++;
     }
@@ -137,7 +183,7 @@
     nextBar = ctx.currentTime + 0.1;
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
-    master.gain.linearRampToValueAtTime(0.55, ctx.currentTime + 2.5);
+    master.gain.linearRampToValueAtTime(0.6, ctx.currentTime + 1.5);
     tick();
     timer = setInterval(tick, 60);
     render();
